@@ -1991,9 +1991,11 @@ $('#req-form').addEventListener('submit', async e=>{
     const pdf = formMode==='add' ? {...(formCase.pdfName ? {pdfName:formCase.pdfName, pdfByName:formCase.pdfByName||''} : {}), ...(formCase.link ? {link:formCase.link, linkByName:formCase.linkByName||''} : {})} : {};
     rows.forEach((r,i)=>b.set(adb.collection('bioRequests').doc(), {...caseData, ...lineData(r), ...pdf, caseId, status:'requested',
       person: formMode==='add' ? (formCase.person||me.name) : me.name, requestedById: formMode==='add' ? (formCase.requestedById||me.uid) : me.uid, createdAt: now+i, ...(formMode==='add' ? {addedByName:me.name} : {})}));
-    await b.commit();
+    // Show the pop-up right away; on weak hospital signal the save can take a while to confirm.
+    const saving = b.commit();
+    celebrate();
+    await saving;
     const n = rows.reduce((k,r)=>k+r.qty,0);
-    if(formMode==='new') celebrate();
     msg.textContent = formMode==='add' ? `Added ${n} graft${n===1?'':'s'} to ${formCase.account}.` : `Requested ${n} graft${n===1?'':'s'} for ${fmtDate(caseData.dateNeeded)}.`; msg.className='status-msg ok';
     openCases.add(caseId);
     if(formMode==='add'){ resetForm(); }

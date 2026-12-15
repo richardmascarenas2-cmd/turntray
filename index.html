@@ -2510,6 +2510,7 @@ async function submitAddToCase(trays){
     lastSubmit = {ids, text:`Added ${trays.length} tray${trays.length===1?'':'s'} to ${a.label}.`};
     $('#sent-text').innerHTML = `<b>Trays added.</b> ${escapeHtml(lastSubmit.text)}`;
     $('#sent-banner').hidden = false; $('#sent-undo').hidden = false;
+    celebrate();
     exitAddToCase();
     setAddMode('list'); renderMine(); window.scrollTo(0,0);
   }catch(err){ console.error(err); $('#form-msg').textContent='Could not add. Try again.'; $('#form-msg').className='status-msg err'; }

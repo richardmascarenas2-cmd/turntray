@@ -433,6 +433,9 @@ textarea{resize:vertical; min-height:64px;}
 .save-card .tray-help{margin-bottom:0;}
 .pref-note{margin-top:8px; font-size:.8rem; color:var(--accent); background:color-mix(in srgb, var(--accent) 10%, var(--bg)); border:1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius:9px; padding:8px 10px;}
 .btn-small{background:var(--accent); color:var(--accent-ink); padding:9px 14px;}
+.pc-terr{margin:0 0 22px;}
+.pc-terr > h2{margin:0 0 10px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:1.02rem;}
+.pc-terr > h2 small{font-weight:500; color:var(--sub); font-size:.8rem; margin-left:6px;}
 .pc-group{margin-bottom:18px;}
 .pc-group h3{margin:0 0 8px; font-size:.78rem; text-transform:uppercase; letter-spacing:.06em; color:var(--sub);}
 .pc-list{display:grid; grid-template-columns:repeat(auto-fill,minmax(290px,1fr)); gap:10px;}
@@ -1491,6 +1494,8 @@ textarea{resize:vertical; min-height:64px;}
             <select id="ce-type"><option value="Surgery">Surgery</option><option value="Demo">Demo</option><option value="Lab">Lab</option><option value="Consigned">Consigned</option></select></div>
           <div><label for="ce-account">Usual account <span class="opt">(optional)</span></label><input id="ce-account" list="dl-accounts" placeholder="e.g. PPMC" autocapitalize="characters" autocomplete="off"></div>
         </div>
+        <label for="ce-territory">Territory</label>
+        <select id="ce-territory"><option value="">No territory</option></select>
         <label>Trays</label>
         <div id="ce-trays"></div>
         <button type="button" class="ce-add" id="ce-add-tray">+ Add tray</button>
@@ -1505,7 +1510,7 @@ textarea{resize:vertical; min-height:64px;}
     </section>
     <div class="section-head"><h2>Preference cards</h2><button type="button" class="btn-small" id="card-new">New card</button></div>
     <p class="hint">Save each surgeon's usual trays for a procedure. On a new request, pick the surgeon and procedure and the trays fill in for you.</p>
-    <div class="toolbar"><input type="search" id="card-search" placeholder="Search surgeon, procedure, tray…"></div>
+    <div class="toolbar"><select id="card-territory" aria-label="Territory"><option value="All">All territories</option></select><input type="search" id="card-search" placeholder="Search surgeon, procedure, tray…"></div>
     <div id="card-list"></div>
     <div class="empty" id="card-empty" hidden>No preference cards yet. Tap New card to add the first one.</div>
   </div>
@@ -2280,6 +2285,7 @@ $('#f-sst').addEventListener('change', ()=>{
   if(yes) updateSstPreview();
 });
 $('#f-surgeon').addEventListener('input', ()=>{ updateSstPreview(); refreshProcedureOptions(false); });
+$('#f-territory').addEventListener('change', ()=>refreshProcedureOptions(true));
 /* Tell the rep what the inventory team will see: pull-by and send-by dates. */
 function updateRequiredHelp(){
   const surg = $('#f-date').value, req = $('#f-required').value, el = $('#req-help');
@@ -2296,7 +2302,11 @@ $('#f-required').addEventListener('change', ()=>{ updateRequiredHelp(); refreshA
 const normName = s => String(s||'').trim().toLowerCase().replace(/^dr\.?\s+/,'');
 function cardsForSurgeon(name){
   const k = normName(name); if(!k) return [];
-  return prefCards.filter(c=>normName(c.surgeon)===k).sort((a,b)=>(a.procedure||'').localeCompare(b.procedure||''));
+  let list = prefCards.filter(c=>normName(c.surgeon)===k);
+  // With a territory picked on the request, only that territory's cards (and cards with no territory).
+  const t = canonTerr(($('#f-territory')||{}).value||'');
+  if(t && TERRITORIES.includes(t)){ const inT = list.filter(c=>{ const ct=cardTerr(c); return !ct || ct===t; }); if(inT.length) list = inT; }
+  return list.sort((a,b)=>(a.procedure||'').localeCompare(b.procedure||''));
 }
 function refreshSurgeonList(){
   const names = new Map();
@@ -2341,6 +2351,8 @@ $('#f-procedure').addEventListener('change', ()=>{
 });
 /* ---- save the request's trays as a preference card ---- */
 const sameText = (a,b)=>String(a||'').trim().toLowerCase()===String(b||'').trim().toLowerCase();
+// A card's territory: the one saved on it, otherwise the territory of its account.
+function cardTerr(c){ return canonTerr(c.territory||'') || ((accMap.get(String(c.account||'').trim().toUpperCase())||{}).territory) || ''; }
 // A card belongs to a surgeon + procedure + account (a card with no account works anywhere).
 function matchingCard(surgeon, procedure, account){
   const list = prefCards.filter(c=>normName(c.surgeon)===normName(surgeon) && sameText(c.procedure, procedure));
@@ -2371,11 +2383,12 @@ $('#sc-on').addEventListener('change', ()=>{
 });
 ['#sc-procedure','#f-surgeon','#f-account'].forEach(sel=>$(sel).addEventListener('input', refreshSaveCard));
 $('#f-procedure').addEventListener('change', ()=>{ const card = prefCards.find(c=>c.id===$('#f-procedure').value); if(card && !$('#sc-on').checked) $('#sc-procedure').value = card.procedure || ''; refreshSaveCard(); });
-function saveRequestAsCard(surgeon, procedure, account, trays, type){
+function saveRequestAsCard(surgeon, procedure, account, trays, type, territory){
   const keys = trays.map(v=>getTrayKey(v)||v);
   const ex = matchingCard(surgeon, procedure, account);
   const data = {surgeon: ex ? ex.surgeon : surgeon, procedure: ex ? ex.procedure : procedure, trays: keys, type, account: ex && !String(ex.account||'').trim() ? '' : account,
-    notes: ex ? (ex.notes||'') : '', updatedBy: me.name, updatedById: me.uid, updatedAt: Date.now()};
+    notes: ex ? (ex.notes||'') : '', territory: (ex && ex.territory) || canonTerr(territory||'') || '',
+    updatedBy: me.name, updatedById: me.uid, updatedAt: Date.now()};
   const ref = ex ? adb.doc('prefCards/'+ex.id) : adb.collection('prefCards').doc();
   ref.set(data).catch(err=>{ console.error(err); toast('The preference card didn’t save. Check your access and try again.'); });
   return {how: ex ? 'Updated' : 'Saved', name: `${data.surgeon} · ${data.procedure}`};
@@ -2580,7 +2593,7 @@ $('#req-form').addEventListener('submit', async (e)=>{
     batch.commit().catch(err=>{ console.error(err); toast('A request could not be saved. Check that you still have access.'); });
     freshIds.clear(); ids.forEach(id=>freshIds.add(id));
     let cardNote = '';
-    if(saveCard){ const r = saveRequestAsCard(base.surgeon, scProc, base.account.toUpperCase(), trays, base.type); cardNote = ` ${r.how} the ${r.name} preference card.`; }
+    if(saveCard){ const r = saveRequestAsCard(base.surgeon, scProc, base.account.toUpperCase(), trays, base.type, base.territory); cardNote = ` ${r.how} the ${r.name} preference card.`; }
     const who = [base.account, base.surgeon].filter(Boolean).join(' · ');
     lastSubmit = {ids, text: `${trays.length} tray${trays.length===1?'':'s'} for ${who} on ${fmtDate(base.dateNeeded)}.`};
     $('#sent-text').innerHTML = `<b>Request sent.</b> ${escapeHtml(lastSubmit.text + cardNote)}`;
@@ -4433,6 +4446,17 @@ function ceTrayRow(val){
   row.querySelector('button').onclick = ()=>{ row.remove(); if(!document.querySelector('#ce-trays .ce-tray')) $('#ce-trays').appendChild(ceTrayRow('')); };
   return row;
 }
+let ceTerrAuto = true;
+function fillCardTerrSelect(sel, withAll){
+  const cur = sel.value; const mine = myTerrs();
+  sel.innerHTML = (withAll ? '<option value="All">All territories</option>' + (mine.length ? `<option value="__mine">My territories (${escapeHtml(mine.join(', '))})</option>` : '') : '<option value="">No territory</option>')
+    + TERRITORIES.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur)) sel.value = cur;
+}
+function cardFilterTerr(){ const v = $('#card-territory').value; return (v && v!=='All' && v!=='__mine') ? v : ''; }
+// Picking an account fills in its territory, unless the territory was chosen by hand.
+$('#ce-account').addEventListener('input', ()=>{ if(!ceTerrAuto) return; const t = (accMap.get($('#ce-account').value.trim().toUpperCase())||{}).territory; if(t) $('#ce-territory').value = t; });
+$('#ce-territory').addEventListener('change', ()=>{ ceTerrAuto = false; });
 function openCardEditor(card){
   editingCardId = card ? card.id : null;
   $('#card-editor-title').textContent = card ? 'Edit preference card' : 'New preference card';
@@ -4440,6 +4464,9 @@ function openCardEditor(card){
   $('#ce-procedure').value = card ? card.procedure||'' : '';
   $('#ce-type').value = card && card.type ? card.type : 'Surgery';
   $('#ce-account').value = card ? card.account||'' : '';
+  fillCardTerrSelect($('#ce-territory'), false);
+  $('#ce-territory').value = card ? cardTerr(card) : (cardFilterTerr() || (myTerrs().length===1 ? myTerrs()[0] : ''));
+  ceTerrAuto = !card || !card.territory;
   $('#ce-notes').value = card ? card.notes||'' : '';
   const box = $('#ce-trays'); box.innerHTML='';
   const trays = card && card.trays && card.trays.length ? card.trays : ['',''];
@@ -4462,9 +4489,10 @@ $('#card-form').addEventListener('submit', async e=>{
   if(!surgeon || !procedure){ msg.textContent='Enter the surgeon and the procedure.'; msg.className='status-msg err'; return; }
   if(!trays.length){ msg.textContent='Add at least one tray.'; msg.className='status-msg err'; return; }
   const acct = $('#ce-account').value.trim().toUpperCase();
-  const dup = prefCards.find(c=>c.id!==editingCardId && normName(c.surgeon)===normName(surgeon) && (c.procedure||'').trim().toLowerCase()===procedure.toLowerCase() && sameText(c.account, acct));
-  if(dup){ msg.textContent=`There's already a card for ${dup.surgeon} · ${dup.procedure}${dup.account ? ' at '+dup.account : ''}. Edit that one instead.`; msg.className='status-msg err'; return; }
-  const data = {surgeon, procedure, trays, type: $('#ce-type').value, account: $('#ce-account').value.trim().toUpperCase(), notes: $('#ce-notes').value.trim(), updatedBy: me.name, updatedById: me.uid, updatedAt: Date.now()};
+  const terr = $('#ce-territory').value;
+  const dup = prefCards.find(c=>c.id!==editingCardId && normName(c.surgeon)===normName(surgeon) && (c.procedure||'').trim().toLowerCase()===procedure.toLowerCase() && sameText(c.account, acct) && cardTerr(c)===terr);
+  if(dup){ msg.textContent=`There's already a card for ${dup.surgeon} · ${dup.procedure}${dup.account ? ' at '+dup.account : ''}${terr ? ' in '+terr : ''}. Edit that one instead.`; msg.className='status-msg err'; return; }
+  const data = {surgeon, procedure, trays, type: $('#ce-type').value, account: acct, territory: terr, notes: $('#ce-notes').value.trim(), updatedBy: me.name, updatedById: me.uid, updatedAt: Date.now()};
   const ref = editingCardId ? adb.doc('prefCards/'+editingCardId) : adb.collection('prefCards').doc();
   ref.set(data).catch(err=>{ console.error(err); toast('That card didn’t save. Check your access and try again.'); });
   closeCardEditor();
@@ -4479,33 +4507,51 @@ $('#ce-delete').addEventListener('click', ()=>{
   adb.doc('prefCards/'+editingCardId).delete().catch(err=>{ console.error(err); toast('Could not delete. Try again.'); });
   closeCardEditor(); toast('Card deleted.');
 });
+let cardTerrDefaulted = false;
 function renderCards(){
+  fillCardTerrSelect($('#card-territory'), true);
+  // First visit: start on the person's own territories.
+  if(!cardTerrDefaulted && TERRITORIES.length){ cardTerrDefaulted = true; const mine = myTerrs(); if(mine.length) $('#card-territory').value = mine.length===1 ? mine[0] : '__mine'; }
+  const tf = $('#card-territory').value;
   const q = $('#card-search').value.trim().toLowerCase();
-  const cards = prefCards.filter(c=> !q || [c.surgeon,c.procedure,c.account,(c.trays||[]).join(' ')].join(' ').toLowerCase().includes(q));
-  const groups = new Map();
-  for(const c of cards){ const k=normName(c.surgeon); if(!groups.has(k)) groups.set(k,{name:c.surgeon, cards:[]}); groups.get(k).cards.push(c); }
+  const inTerr = c=>{ const t = cardTerr(c); return tf==='All' || !tf ? true : (tf==='__mine' ? myTerrs().includes(t) : t===tf); };
+  const cards = prefCards.filter(c=> inTerr(c) && (!q || [c.surgeon,c.procedure,c.account,cardTerr(c),(c.trays||[]).join(' ')].join(' ').toLowerCase().includes(q)));
   const list = $('#card-list'); list.innerHTML='';
   $('#card-empty').hidden = cards.length>0;
-  $('#card-empty').textContent = prefCards.length ? 'No cards match that search.' : 'No preference cards yet. Tap New card to add the first one.';
-  for(const g of [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name))){
-    const sec = document.createElement('section'); sec.className='pc-group';
-    const h = document.createElement('h3'); h.textContent = g.name; sec.appendChild(h);
-    const wrap = document.createElement('div'); wrap.className='pc-list';
-    g.cards.sort((a,b)=>(a.procedure||'').localeCompare(b.procedure||'')).forEach(c=>{
-      const el = document.createElement('article'); el.className='pc';
-      el.innerHTML = '<div class="pc-head"><b></b><button type="button">Edit</button></div><div class="pc-trays"></div><div class="pc-meta"></div>';
-      el.querySelector('b').textContent = c.procedure || 'Untitled';
-      el.querySelector('button').onclick = ()=>openCardEditor(c);
-      const tw = el.querySelector('.pc-trays');
-      (c.trays||[]).forEach(tr=>{ const s=document.createElement('span'); s.className='pc-tray'+(getQty(tr)===0?' zero':''); s.textContent=tr+(getQty(tr)===0?' · loaner':''); tw.appendChild(s); });
-      const bits = [c.type||'Surgery']; if(c.account) bits.unshift(c.account); if(c.updatedBy) bits.push('Updated by '+c.updatedBy);
-      el.querySelector('.pc-meta').textContent = bits.join(' · ');
-      if(c.notes){ const n=document.createElement('div'); n.className='pc-notes'; n.textContent=c.notes; el.appendChild(n); }
-      wrap.appendChild(el);
-    });
-    sec.appendChild(wrap); list.appendChild(sec);
+  $('#card-empty').textContent = !prefCards.length ? 'No preference cards yet. Tap New card to add the first one.' : (q ? 'No cards match that search.' : 'No preference cards in this territory yet.');
+  // One section per territory, then surgeons within it.
+  const terrs = new Map();
+  for(const c of cards){ const t = cardTerr(c) || ''; if(!terrs.has(t)) terrs.set(t, []); terrs.get(t).push(c); }
+  const order = [...terrs.keys()].sort((a,b)=> (a===''?1:0)-(b===''?1:0) || a.localeCompare(b));
+  for(const t of order){
+    const tsec = document.createElement('section'); tsec.className='pc-terr';
+    const th = document.createElement('h2'); th.textContent = t || 'No territory';
+    const n = terrs.get(t).length; const sm = document.createElement('small'); sm.textContent = `${n} card${n===1?'':'s'}`; th.appendChild(sm);
+    tsec.appendChild(th);
+    const groups = new Map();
+    for(const c of terrs.get(t)){ const k=normName(c.surgeon); if(!groups.has(k)) groups.set(k,{name:c.surgeon, cards:[]}); groups.get(k).cards.push(c); }
+    for(const g of [...groups.values()].sort((a,b)=>a.name.localeCompare(b.name))){
+      const sec = document.createElement('section'); sec.className='pc-group';
+      const h = document.createElement('h3'); h.textContent = g.name; sec.appendChild(h);
+      const wrap = document.createElement('div'); wrap.className='pc-list';
+      g.cards.sort((a,b)=>(a.procedure||'').localeCompare(b.procedure||'')).forEach(c=>{
+        const el = document.createElement('article'); el.className='pc';
+        el.innerHTML = '<div class="pc-head"><b></b><button type="button">Edit</button></div><div class="pc-trays"></div><div class="pc-meta"></div>';
+        el.querySelector('b').textContent = c.procedure || 'Untitled';
+        el.querySelector('button').onclick = ()=>openCardEditor(c);
+        const tw = el.querySelector('.pc-trays');
+        (c.trays||[]).forEach(tr=>{ const s=document.createElement('span'); s.className='pc-tray'+(getQty(tr)===0?' zero':''); s.textContent=tr+(getQty(tr)===0?' · loaner':''); tw.appendChild(s); });
+        const bits = [c.type||'Surgery']; if(c.account) bits.unshift(c.account); if(c.updatedBy) bits.push('Updated by '+c.updatedBy);
+        el.querySelector('.pc-meta').textContent = bits.join(' · ');
+        if(c.notes){ const nn=document.createElement('div'); nn.className='pc-notes'; nn.textContent=c.notes; el.appendChild(nn); }
+        wrap.appendChild(el);
+      });
+      sec.appendChild(wrap); tsec.appendChild(sec);
+    }
+    list.appendChild(tsec);
   }
 }
+$('#card-territory').addEventListener('change', renderCards);
 $('#card-search').addEventListener('input', renderCards);
 
 /* ---- account ---- */

@@ -1111,7 +1111,7 @@ textarea{resize:vertical; min-height:64px;}
   <button data-view="board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg>Schedule</button>
   <button data-view="returns"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>Returns</button>
   <button data-view="mytrays" id="tab-mytrays" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>My Trays</button>
-  <button data-view="sst" id="tab-sst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>SST</button>
+  <button data-view="sst" id="tab-sst"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Courier</button>
   <button data-view="analysis" id="tab-analysis" class="tab-extra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analysis</button>
   <button data-view="inventory" id="tab-inventory" class="tab-extra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5M12 13v8"/></svg>Inventory</button>
   <button data-view="cards" class="tab-extra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/><circle cx="17" cy="17" r="0.5"/></svg>Pref Cards</button>
@@ -1149,7 +1149,7 @@ textarea{resize:vertical; min-height:64px;}
         <div class="row2">
           <div><label for="f-territory">Territory</label>
             <select id="f-territory" required><option value="">Select…</option></select></div>
-          <div><label for="f-sst">SST</label>
+          <div><label for="f-sst">Courier</label>
             <select id="f-sst"><option value="No">No</option><option value="Yes">Yes</option></select></div>
         </div>
         <div id="sst-template" class="sst-template" hidden>
@@ -1325,7 +1325,7 @@ textarea{resize:vertical; min-height:64px;}
       <div style="flex:1 1 180px;"><label for="sst-report-date" style="margin-top:0;">Send-out report for</label><input type="date" id="sst-report-date"></div>
       <button type="button" class="btn-new" id="sst-report-btn">Generate report</button>
     </div>
-    <p class="hint">SST cases by the day they need to be sent. Tap a case to see its trays.</p>
+    <p class="hint">Courier cases by the day they need to be sent. Tap a case to see its trays.</p>
     <div id="sst-board"></div>
   </div>
 
@@ -1426,13 +1426,13 @@ textarea{resize:vertical; min-height:64px;}
       </details>
 
       <details data-help="mgr">
-        <summary><span>Inventory, analysis and SST <span class="h-tag">Inventory team</span><small>Set counts, low inventory, loaner trends</small></span></summary>
+        <summary><span>Inventory, analysis and courier <span class="h-tag">Inventory team</span><small>Set counts, low inventory, loaner trends</small></span></summary>
         <div class="h-body">
           <ul>
             <li><b>Inventory</b> counts are the total sets you own, on the shelf or out on a case. Pulling and returning don't change them. What's free each day is worked out from the requests, and earlier surgeries get sets first.</li>
             <li>Mark a tray <b>Low inventory</b> when you can't count on a set coming back in time. It then goes straight to <i>Loaner needed</i> instead of asking for an urgent return.</li>
             <li><b>Analysis</b> ranks the trays you keep running short on. The ones at the top are worth stocking more of.</li>
-            <li><b>SST</b> lists SST cases by the day they need to be sent, with a send-out report.</li>
+            <li><b>Courier</b> lists courier cases by the day they need to be sent, with a send-out report.</li>
           </ul>
         </div>
       </details>
@@ -1514,7 +1514,7 @@ textarea{resize:vertical; min-height:64px;}
     <section class="panel narrow">
       <div class="section-head"><h2>Your account</h2></div>
       <dl class="kv"><dt>Name</dt><dd id="acct-name"></dd><dt>Email</dt><dd id="acct-email"></dd><dt>Role</dt><dd id="acct-role-text"></dd><dt>Access</dt><dd id="acct-access"></dd><dt>Territories</dt><dd id="acct-terrs"></dd></dl>
-      <p class="hint" style="margin-top:8px;">An admin sets your role under More → Team. Inventory Managers see the Requests pull queue, SST, Inventory and Analysis. Product Managers see the same except SST, plus My Trays. Sales Reps see Add Request with their own request history.</p>
+      <p class="hint" style="margin-top:8px;">An admin sets your role under More → Team. Inventory Managers see the Requests pull queue, Courier, Inventory and Analysis. Product Managers see the same except Courier, plus My Trays. Sales Reps see Add Request with their own request history.</p>
       <button type="button" class="danger-btn" data-signout>Sign out</button>
     </section>
   </div>
@@ -3203,7 +3203,7 @@ function buildCaseRow(c){
   { const h = c.trays.find(t=>urgentHold.has(t.id) && !urgentNeed.has(t.id)); if(h) tags.push(urgentTag(h)); }
   if(c.trays.some(isLate)) tags.push('<span class="tag baby">Late request</span>');
   if(c.trays.some(changedAfterPull)) tags.push('<span class="tag baby">Changed after pull</span>');
-  if(c.trays.some(t=>t.sst)) tags.push('<span class="tag outline">SST</span>');
+  if(c.trays.some(t=>t.sst)) tags.push('<span class="tag outline">Courier</span>');
   if(open.some(t=>turnoverSourceFor(t))) tags.push('<span class="tag turn">Can turn over</span>');
   const pct = total ? Math.round(done/total*100) : 0;
   const late = open.length>0 && bucket==='overdue';
@@ -3252,7 +3252,7 @@ function buildTrayLine(r){
   if(r.addedToCase) tags.push('<span class="tag baby">Added later</span>');
   if(isLate(r)) tags.push('<span class="tag baby">Late</span>');
   if(changedAfterPull(r)) tags.push('<span class="tag baby">Changed</span>');
-  if(r.sst) tags.push(`<span class="tag outline">SST${r.sstStart?' '+escapeHtml(r.sstStart):''}</span>`);
+  if(r.sst) tags.push(`<span class="tag outline">Courier${r.sstStart?' '+escapeHtml(r.sstStart):''}</span>`);
   tags.push(turnoverTags(r));
   const tsrc = turnoverSourceFor(r);
   const tnote = tsrc ? `Can turn over: already going to ${r.account} for the ${caseShort(tsrc)} case.`
@@ -3831,7 +3831,7 @@ function buildDayCaseRow(c, iso, prefix, mode){
   else if(c.trays.some(t=>loanerState(t)==='ordered')) tags.push('<span class="tag outline">Loaner ordered</span>');
   if(c.trays.some(t=>urgentNeed.has(t.id))) tags.push('<span class="tag urgent">Urgent return</span>');
   { const h = c.trays.find(t=>urgentHold.has(t.id) && !urgentNeed.has(t.id)); if(h) tags.push(urgentTag(h)); }
-  if(mode!=='sst' && c.trays.some(t=>t.sst)) tags.push('<span class="tag outline">SST</span>');
+  if(mode!=='sst' && c.trays.some(t=>t.sst)) tags.push('<span class="tag outline">Courier</span>');
   if(c.trays.some(t=>(t.status||'open')==='open' && turnoverSourceFor(t))) tags.push('<span class="tag turn">Can turn over</span>');
   const start = (c.trays.find(t=>t.sstStart)||{}).sstStart;
   const col2 = mode==='sst' ? `Surgery ${fmtDate(c.date)}${start?' · '+start:''}` : (c.procedure || c.type);
@@ -3933,9 +3933,9 @@ function buildSstReport(iso){
   const cases = groupCases(docs).sort((a,b)=>(canonTerr(a.territory)||'').localeCompare(canonTerr(b.territory)||'') || a.account.localeCompare(b.account));
   const day = new Date(iso+'T00:00:00').toLocaleDateString(undefined,{weekday:'long', month:'long', day:'numeric', year:'numeric'});
   const made = new Date().toLocaleString(undefined,{month:'short', day:'numeric', hour:'numeric', minute:'2-digit'});
-  let html = `<div class="rp-head"><h1>SST send-out · ${escapeHtml(day)}</h1>
+  let html = `<div class="rp-head"><h1>Courier send-out · ${escapeHtml(day)}</h1>
     <p>${cases.length} case${cases.length===1?'':'s'} · ${docs.length} tray${docs.length===1?'':'s'} · made ${escapeHtml(made)} by ${escapeHtml(me ? me.name : '')}</p></div>`;
-  if(!cases.length) return html + '<div class="rp-empty">No SST cases need to be sent on this day.</div>';
+  if(!cases.length) return html + '<div class="rp-empty">No courier cases need to be sent on this day.</div>';
   let terr = null;
   for(const c of cases){
     const t = canonTerr(c.territory) || 'No territory';

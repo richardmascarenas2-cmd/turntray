@@ -244,7 +244,9 @@
     document.documentElement.classList.toggle('fit-screen', isOn());
     if(!isOn()){ m.setAttribute('content', BASE); return; }
     const sw = portraitScreenWidth();
-    const wider = sw && sw > document.documentElement.clientWidth + 8;
+    // Only phones and tablets: on a computer the window is meant to be narrower than the screen.
+    const touch = (navigator.maxTouchPoints||0) > 0 && window.matchMedia && matchMedia('(pointer:coarse)').matches;
+    const wider = touch && sw && sw > document.documentElement.clientWidth + 8;
     m.setAttribute('content', (wider ? `width=${sw}` : 'width=device-width') + ',initial-scale=1,minimum-scale=1,viewport-fit=cover');
   }
   const css = document.createElement('style');

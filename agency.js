@@ -226,3 +226,64 @@
 
   window.TT = { billing, billingConfig, payUrl, addMonth, loadBranding, applyBranding, cachedBranding, popupImage, imageToData, OWNER_EMAIL, isOwnerEmail, scoped, resolve, ownerOpen, accountsOf, accountsToText, accountsFromText, brand, applyForAgency, withdraw, addMember, removeMember };
 })();
+
+/* "Fit to screen": an opt-in fix for phones (like the iPhone Duo) that show the app narrower than the screen.
+   Saved per device. When on, the page can't be zoomed out, nothing can be wider than the screen, and if the
+   phone reports a screen wider than the page it's given, the page is laid out at the full screen width. */
+(function(){
+  const KEY = 'tt-fit-screen';
+  const isOn = ()=>{ try{ return localStorage.getItem(KEY)==='1'; }catch(e){ return false; } };
+  const meta = ()=>document.querySelector('meta[name="viewport"]');
+  const BASE = 'width=device-width,initial-scale=1,viewport-fit=cover';
+  function portraitScreenWidth(){
+    const s = window.screen || {}; const w = s.width||0, h = s.height||0;
+    return window.innerHeight >= window.innerWidth ? Math.min(w,h) : Math.max(w,h);
+  }
+  function apply(){
+    const m = meta(); if(!m) return;
+    document.documentElement.classList.toggle('fit-screen', isOn());
+    if(!isOn()){ m.setAttribute('content', BASE); return; }
+    const sw = portraitScreenWidth();
+    const wider = sw && sw > document.documentElement.clientWidth + 8;
+    m.setAttribute('content', (wider ? `width=${sw}` : 'width=device-width') + ',initial-scale=1,minimum-scale=1,viewport-fit=cover');
+  }
+  const css = document.createElement('style');
+  css.textContent = 'html.fit-screen,html.fit-screen body{overflow-x:hidden;max-width:100%;}html.fit-screen body{min-width:0;}'
+    + '.fit-box{margin:16px 0 0;padding-top:14px;border-top:1px solid var(--line,#e3e8ef);}'
+    + '.fit-box label{display:flex;align-items:center;gap:10px;font-weight:600;cursor:pointer;}'
+    + '.fit-box input{width:20px;height:20px;flex:none;margin:0;}'
+    + '.fit-box .fit-info{color:var(--sub,#667085);font-size:.74rem;margin-top:6px;font-variant-numeric:tabular-nums;}';
+  document.head.appendChild(css);
+  function info(){
+    const cs = getComputedStyle(document.documentElement);
+    const probe = document.createElement('div'); probe.style.cssText='position:fixed;left:0;top:0;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);visibility:hidden;';
+    document.body.appendChild(probe); const p = getComputedStyle(probe);
+    const sa = [p.paddingTop,p.paddingRight,p.paddingBottom,p.paddingLeft].map(x=>parseInt(x)||0).join('/');
+    probe.remove();
+    const vv = window.visualViewport;
+    return `Screen ${screen.width}×${screen.height} · page ${document.documentElement.clientWidth} · window ${window.innerWidth} · view ${vv?Math.round(vv.width):'?'} @${vv?vv.scale.toFixed(2):'?'} · wide ${document.documentElement.scrollWidth} · safe ${sa} · ${window.devicePixelRatio}x${navigator.standalone?' · home screen':''}`;
+  }
+  function addToggle(){
+    const sec = document.querySelector('#view-account .panel');
+    if(!sec || sec.querySelector('.fit-box')) return;
+    const box = document.createElement('div'); box.className = 'fit-box';
+    box.innerHTML = '<label><input type="checkbox" id="fit-screen-on"> Fit to screen (iPhone Duo)</label>'
+      + '<p class="hint" style="margin:6px 0 0;">Turn this on if the app looks narrower than your screen or has a blank strip down the side. It only changes this phone. Turn it off if anything looks worse.</p>'
+      + '<div class="fit-info"></div>';
+    const signout = sec.querySelector('.danger-btn');
+    sec.insertBefore(box, signout);
+    const cb = box.querySelector('input'); cb.checked = isOn();
+    const show = ()=>{ box.querySelector('.fit-info').textContent = info(); };
+    cb.addEventListener('change', ()=>{
+      try{ localStorage.setItem(KEY, cb.checked ? '1' : '0'); }catch(e){}
+      apply(); setTimeout(show, 300);
+      // Some phones only pick up the new layout after a fresh load.
+      setTimeout(()=>location.reload(), 600);
+    });
+    show();
+    window.addEventListener('resize', show);
+  }
+  apply();
+  window.addEventListener('orientationchange', ()=>setTimeout(apply, 300));
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addToggle); else addToggle();
+})();

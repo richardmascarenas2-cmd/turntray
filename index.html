@@ -596,6 +596,40 @@ textarea{resize:vertical; min-height:64px;}
 .alert.early{background:var(--baby-soft); border:1px solid var(--baby-strong);}
 .alert button{background:var(--panel); border:1.5px solid var(--accent); color:var(--accent); padding:7px 10px; font-size:.76rem; white-space:nowrap; min-height:36px;}
 .alerts-empty{color:var(--sub); font-size:.84rem; padding:14px 4px;}
+#alerts-toggle{font-size:.8rem;}
+.alert-chips{display:flex; gap:6px; overflow-x:auto; padding-bottom:8px; scrollbar-width:none;}
+.alert-chips::-webkit-scrollbar{display:none;}
+.alert-chips button{flex:none; background:var(--panel-2); border:1px solid var(--line); color:var(--ink); border-radius:999px; padding:5px 11px; font-size:.76rem; font-weight:600; min-height:32px; white-space:nowrap;}
+.alert-chips button.active{background:var(--ink); border-color:var(--ink); color:#fff;}
+.alert-chips button .n{opacity:.7; margin-left:4px; font-weight:500;}
+.alert-chips button.red:not(.active){border-color:var(--danger); color:var(--danger);}
+.alerts-scroll{max-height:340px; overflow-y:auto; overscroll-behavior:contain; padding-right:2px;}
+.alert{align-items:flex-start;}
+.alert .adot{margin-top:6px;}
+.alert-text small.clip{display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;}
+.alert-text .more{background:none; border:0; padding:2px 0 0; min-height:0; color:var(--accent); font-size:.74rem; font-weight:600; cursor:pointer;}
+.alert-foot{display:flex; justify-content:space-between; align-items:center; gap:8px; padding-top:8px; font-size:.76rem; color:var(--sub);}
+.alert-foot button{background:var(--panel); border:1.5px solid var(--line); color:var(--ink); padding:6px 10px; font-size:.76rem; min-height:34px;}
+#alerts-panel.collapsed #alerts-body{display:none;}
+#alerts-panel.collapsed .q-panel-head{margin-bottom:0;}
+.bar-col{cursor:pointer; background:none; border:0; padding:0; font:inherit; color:inherit; border-radius:6px;}
+.bar-col:hover .bar, .bar-col:focus-visible .bar{filter:brightness(.92);}
+.bar-col.sel .bar{background:var(--ink);}
+.bar-col.empty{cursor:default;}
+.chart-days span.sel{color:var(--ink); font-weight:700;}
+.day-detail{margin-top:10px; border-top:1px solid var(--line); padding-top:10px;}
+.dd-head{display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;}
+.dd-head b{font-size:.9rem;}
+.dd-head button{background:none; border:0; color:var(--sub); font-size:1.2rem; line-height:1; padding:4px 8px; min-height:0;}
+.dd-list{max-height:320px; overflow-y:auto; overscroll-behavior:contain; display:grid; gap:6px;}
+.dd-case{background:var(--panel-2); border-radius:10px; padding:8px 10px;}
+.dd-case .t{font-weight:700; font-size:.84rem;}
+.dd-case .m{color:var(--sub); font-size:.74rem; margin:1px 0 5px;}
+.dd-case .od{color:var(--danger); font-weight:700;}
+.dd-trays{display:flex; flex-wrap:wrap; gap:4px;}
+.dd-trays span{background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:2px 7px; font-size:.74rem;}
+.dd-trays span.done{text-decoration:line-through; color:var(--sub);}
+.dd-go{margin-top:8px;}
 .q-tools{display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin-bottom:12px;}
 .q-tools input[type=search]{flex:1 1 200px; width:auto;}
 .q-tools select{width:auto; flex:0 1 200px;}
@@ -1224,10 +1258,15 @@ textarea{resize:vertical; min-height:64px;}
         <div class="chart" id="chart"></div>
         <div class="chart-days" id="chart-days"></div>
         <p class="hint" id="chart-note"></p>
+        <div class="day-detail" id="day-detail" hidden></div>
       </section>
-      <section class="panel">
-        <div class="q-panel-head"><h3>Heads up <span id="alert-count"></span></h3></div>
-        <div id="alerts"></div>
+      <section class="panel" id="alerts-panel">
+        <div class="q-panel-head"><h3>Heads up <span id="alert-count"></span></h3><button type="button" class="linkbtn" id="alerts-toggle" aria-expanded="true">Hide</button></div>
+        <div id="alerts-body">
+          <div class="alert-chips" id="alert-chips" role="tablist"></div>
+          <div class="alerts-scroll" id="alerts"></div>
+          <div class="alert-foot" id="alert-foot"></div>
+        </div>
       </section>
     </div>
     <div class="buckets" id="buckets"></div>
@@ -1402,7 +1441,8 @@ textarea{resize:vertical; min-height:64px;}
             <li>Open a case and <b>tick a tray</b> when it's pulled. Untick it to undo.</li>
             <li><span class="swatch" style="background:#e3b008"></span><b>Yellow</b> means the case is in progress (something pulled or sent). <span class="swatch" style="background:var(--good)"></span><b>Green</b> means every tray has been delivered.</li>
           </ul>
-          <p>The <b>Heads up</b> box lists things to act on. Tap the button once each one is handled:</p>
+          <p><b>Trays to pull:</b> tap a bar (or its day) to see the cases and trays to pull that day. Tap it again or × to close.</p>
+          <p>The <b>Heads up</b> box lists things to act on. Use the chips at the top to look at one kind at a time, tap <b>Details</b> to see the full story, and <b>Hide</b> to fold the box away. Tap the button once each one is handled, or <b>Clear</b> to mark everything in that view as handled:</p>
           <ul>
             <li><b>Loaner needed</b> means every set is booked for those days. Order a loaner, then tap <b>Loaner ordered</b>.</li>
             <li><b>Urgent return</b> means a case is waiting on a set coming straight back from another case. Tap <b>Arranged</b> once that's sorted.</li>
@@ -3052,7 +3092,6 @@ function markLoanerOrdered(ids){
 }
 
 /* ---- heads up list ---- */
-let alertsExpanded = false;
 function buildAlerts(){
   const out = [];
   for(const pool of urgentPools){
@@ -3078,24 +3117,69 @@ function buildAlerts(){
   }
   return out;
 }
+const ALERT_KINDS = [['urgent','Urgent return',true],['early','Return early',false],['shortage','Loaner needed',true],['late','Late request',false],['changed','Changed after pull',false],['putback','Put back',false]];
+let alertFilter = 'all';
+const alertOpen = new Set();     // alerts whose details are expanded
+let alertsHidden = (()=>{ try{ return localStorage.getItem('tt-alerts-hidden')==='1'; }catch(e){ return false; } })();
+let clearArmed = false;
+function setAlertsHidden(h){
+  alertsHidden = h; try{ localStorage.setItem('tt-alerts-hidden', h?'1':'0'); }catch(e){}
+  renderAlerts();
+}
+$('#alerts-toggle').addEventListener('click', ()=>setAlertsHidden(!alertsHidden));
 function renderAlerts(){
-  const list = buildAlerts();
-  const box = $('#alerts'); box.innerHTML = '';
-  $('#alert-count').textContent = list.length ? `· ${list.length}` : '';
-  if(!list.length){ box.innerHTML = '<div class="alerts-empty">Nothing needs attention. Loaner needs, late requests and changes after pulling show up here.</div>'; return; }
-  const shown = alertsExpanded ? list : list.slice(0, 4);
-  for(const a of shown){
+  const all = buildAlerts();
+  const panel = $('#alerts-panel'), box = $('#alerts'), chips = $('#alert-chips'), foot = $('#alert-foot');
+  $('#alert-count').textContent = all.length ? `· ${all.length}` : '';
+  panel.classList.toggle('collapsed', alertsHidden);
+  $('#alerts-toggle').textContent = alertsHidden ? (all.length ? `Show ${all.length}` : 'Show') : 'Hide';
+  $('#alerts-toggle').setAttribute('aria-expanded', String(!alertsHidden));
+  box.innerHTML = ''; chips.innerHTML = ''; foot.innerHTML = '';
+  if(alertsHidden) return;
+  if(!all.length){ chips.hidden = true; box.innerHTML = '<div class="alerts-empty">Nothing needs attention. Loaner needs, late requests and changes after pulling show up here.</div>'; return; }
+  // One chip per kind that has anything, so each kind can be looked at (and cleared) on its own.
+  const counts = {}; all.forEach(a=>counts[a.cls]=(counts[a.cls]||0)+1);
+  const kinds = ALERT_KINDS.filter(([k])=>counts[k]);
+  if(alertFilter!=='all' && !counts[alertFilter]) alertFilter = 'all';
+  chips.hidden = kinds.length < 2;
+  if(kinds.length >= 2){
+    const mk = (k, label, n, red)=>{ const b=document.createElement('button'); b.type='button'; b.className=(alertFilter===k?'active ':'')+(red?'red':''); b.setAttribute('role','tab'); b.innerHTML=`${escapeHtml(label)}<span class="n">${n}</span>`; b.onclick=()=>{ alertFilter=k; clearArmed=false; box.scrollTop=0; renderAlerts(); }; chips.appendChild(b); };
+    mk('all','All', all.length, false);
+    kinds.forEach(([k,l,red])=>mk(k,l,counts[k],red));
+  }
+  const list = alertFilter==='all' ? all : all.filter(a=>a.cls===alertFilter);
+  list.forEach((a,i)=>{
+    const key = a.cls+'|'+a.title;
     const el = document.createElement('div'); el.className = 'alert '+a.cls;
     el.innerHTML = '<span class="adot"></span><span class="alert-text"><b></b><small></small></span><button type="button"></button>';
-    el.querySelector('b').textContent = a.title; el.querySelector('small').textContent = a.sub;
-    const b = el.querySelector('button'); b.textContent = a.btn; b.onclick = a.fn;
+    el.querySelector('b').textContent = a.title;
+    const sm = el.querySelector('small'); sm.textContent = a.sub;
+    // Long details stay folded to two lines until tapped.
+    const long = (a.sub||'').split('\n').length > 2 || (a.sub||'').length > 140;
+    if(long){
+      const open = alertOpen.has(key);
+      sm.classList.toggle('clip', !open);
+      const m = document.createElement('button'); m.type='button'; m.className='more'; m.textContent = open ? 'Less' : 'Details';
+      m.onclick = ()=>{ open ? alertOpen.delete(key) : alertOpen.add(key); renderAlerts(); };
+      el.querySelector('.alert-text').appendChild(m);
+    }
+    const b = el.querySelector(':scope > button'); b.textContent = a.btn; b.onclick = ()=>{ a.fn(); };
     box.appendChild(el);
-  }
-  if(list.length > 4){
-    const more = document.createElement('button'); more.type='button'; more.className='linkbtn';
-    more.textContent = alertsExpanded ? 'Show fewer' : `Show all ${list.length}`;
-    more.onclick = ()=>{ alertsExpanded = !alertsExpanded; renderAlerts(); };
-    box.appendChild(more);
+  });
+  // Footer: what's showing, and a way to clear everything in this view at once.
+  const info = document.createElement('span');
+  info.textContent = alertFilter==='all' ? `${list.length} item${list.length===1?'':'s'}` : `${list.length} ${(ALERT_KINDS.find(k=>k[0]===alertFilter)||[])[1]||''}`.toLowerCase();
+  foot.appendChild(info);
+  if(list.length >= 2){
+    const c = document.createElement('button'); c.type='button';
+    c.textContent = clearArmed ? `Tap again to clear ${list.length}` : (alertFilter==='all' ? `Clear all ${list.length}` : `Clear these ${list.length}`);
+    c.onclick = ()=>{
+      if(!clearArmed){ clearArmed = true; renderAlerts(); setTimeout(()=>{ if(clearArmed){ clearArmed=false; renderAlerts(); } }, 4000); return; }
+      clearArmed = false;
+      list.forEach(a=>{ try{ a.fn(); }catch(e){ console.error(e); } });
+      toast(`Cleared ${list.length} heads-up item${list.length===1?'':'s'}.`);
+    };
+    foot.appendChild(c);
   }
 }
 
@@ -3107,12 +3191,13 @@ function renderChart(){
   if(w===0 || w===6) d = nextBizDay(today);
   while(days.length < 10){ days.push(d); d = nextBizDay(d); }
   const counts = Object.fromEntries(days.map(x=>[x,0]));
+  chartDays = days; chartRows = Object.fromEntries(days.map(x=>[x,[]]));
   let overdue = 0;
   for(const r of allDocs){
     if((r.status||'open')!=='open') continue;
     const pb = pullByFor(r);
-    if(pb < days[0]) counts[days[0]]++;
-    else if(pb in counts) counts[pb]++;
+    if(pb < days[0]){ counts[days[0]]++; chartRows[days[0]].push(r); }
+    else if(pb in counts){ counts[pb]++; chartRows[pb].push(r); }
     if(isOverdueSend(sendByFor(r))) overdue++;
   }
   const vals = days.map(x=>counts[x]);
@@ -3121,15 +3206,55 @@ function renderChart(){
   const peak = vals.indexOf(Math.max(...vals));
   $('#chart').innerHTML = days.map((x,i)=>{
     const lbl = (i===0 || (i===peak && vals[i]>0)) ? vals[i] : '';
-    return `<div class="bar-col" title="${escapeHtml(fmtDate(x))}: ${vals[i]} tray${vals[i]===1?'':'s'} to pull"><span class="v">${lbl}</span><div class="bar${i===0?' today':''}" style="height:${Math.round(vals[i]/max*100)}%"></div></div>`;
+    return `<button type="button" class="bar-col${chartSel===x?' sel':''}${vals[i]?'':' empty'}" data-day="${x}" aria-label="${escapeHtml(fmtDate(x))}: ${vals[i]} tray${vals[i]===1?'':'s'} to pull. Show them." title="${escapeHtml(fmtDate(x))}: ${vals[i]} tray${vals[i]===1?'':'s'} to pull"><span class="v">${lbl}</span><div class="bar${i===0?' today':''}" style="height:${Math.round(vals[i]/max*100)}%"></div></button>`;
   }).join('');
-  $('#chart-days').innerHTML = days.map((x,i)=>`<span class="${i===0?'today':''}">${i===0 && x===today ? 'Today<br>'+new Date(x+'T00:00:00').getDate() : shortDay(x)}</span>`).join('');
+  $('#chart-days').innerHTML = days.map((x,i)=>`<span data-day="${x}" class="${i===0?'today':''}${chartSel===x?' sel':''}">${i===0 && x===today ? 'Today<br>'+new Date(x+'T00:00:00').getDate() : shortDay(x)}</span>`).join('');
   $('#chart-total').textContent = `${total} tray${total===1?'':'s'}`;
   const avg = total / days.length;
   const notes = [];
   if(overdue) notes.push(`${days[0]===today?'Today':'The first day'} includes ${overdue} overdue tray${overdue===1?'':'s'}.`);
   if(vals[peak] >= 8 && vals[peak] >= avg*1.6 && peak>0) notes.push(`${fmtDate(days[peak])} is heavy (${vals[peak]} trays). Start some of them the day before.`);
-  $('#chart-note').textContent = notes.join(' ') || (total ? 'Bars show trays to pull each business day.' : 'No open trays to pull in the next two weeks.');
+  $('#chart-note').textContent = notes.join(' ') || (total ? 'Tap a bar to see the trays to pull that day.' : 'No open trays to pull in the next two weeks.');
+  if(chartSel && !days.includes(chartSel)) chartSel = null;
+  renderDayDetail();
+}
+/* Tap a bar: list the cases and trays to pull that day, right under the chart. */
+let chartSel = null, chartDays = [], chartRows = {};
+function pickChartDay(day){
+  chartSel = chartSel===day ? null : day;
+  document.querySelectorAll('#chart .bar-col, #chart-days span').forEach(el=>el.classList.toggle('sel', el.dataset.day===chartSel));
+  renderDayDetail();
+  if(chartSel) $('#day-detail').scrollIntoView({block:'nearest', behavior:'smooth'});
+}
+$('#chart').addEventListener('click', e=>{ const b = e.target.closest('.bar-col'); if(b) pickChartDay(b.dataset.day); });
+$('#chart-days').addEventListener('click', e=>{ const sp = e.target.closest('span[data-day]'); if(sp) pickChartDay(sp.dataset.day); });
+function renderDayDetail(){
+  const box = $('#day-detail');
+  if(!chartSel){ box.hidden = true; box.innerHTML = ''; return; }
+  const rows = chartRows[chartSel] || [];
+  const isFirst = chartSel === chartDays[0];
+  const cases = groupCases(rows).sort((a,b)=>a.pullBy.localeCompare(b.pullBy) || a.date.localeCompare(b.date) || a.account.localeCompare(b.account));
+  box.hidden = false;
+  box.innerHTML = `<div class="dd-head"><b>${escapeHtml(fmtDate(chartSel))} · ${rows.length} tray${rows.length===1?'':'s'} to pull${cases.length?` · ${cases.length} case${cases.length===1?'':'s'}`:''}</b><button type="button" aria-label="Close">×</button></div>`;
+  box.querySelector('.dd-head button').onclick = ()=>pickChartDay(chartSel);
+  if(!rows.length){ box.insertAdjacentHTML('beforeend', '<div class="alerts-empty">Nothing to pull this day.</div>'); return; }
+  const list = document.createElement('div'); list.className = 'dd-list';
+  for(const c of cases){
+    const el = document.createElement('div'); el.className = 'dd-case';
+    const late = isFirst && c.pullBy < chartSel;
+    const meta = [c.territory, `surgery ${fmtDate(c.date)}`, `send by ${fmtDate(c.sendBy)}`, c.type && c.type!=='Surgery' ? c.type : ''].filter(Boolean).map(escapeHtml).join(' · ');
+    el.innerHTML = `<div class="t">${escapeHtml(caseTitle(c))}</div><div class="m">${late?'<span class="od">Was due '+escapeHtml(fmtDate(c.pullBy))+'</span> · ':''}${meta}</div><div class="dd-trays">${c.trays.map(t=>`<span>${escapeHtml(t.tray||'')}${t.loanerStatus?' · loaner':''}</span>`).join('')}</div>`;
+    list.appendChild(el);
+  }
+  box.appendChild(list);
+  // Shortcut to work the day in the pull queue.
+  const today = todayIso(), bucket = chartSel <= today ? 'today' : (chartSel === nextBizDay(today) ? 'tomorrow' : null);
+  if(bucket){
+    const go = document.createElement('button'); go.type='button'; go.className='linkbtn dd-go';
+    go.textContent = bucket==='today' ? 'Open Pull today in the queue ↓' : 'Open Pull tomorrow in the queue ↓';
+    go.onclick = ()=>{ currentTab='open'; document.querySelectorAll('#status-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.s==='open')); currentBucket = bucket; renderRequests(); $('#buckets').scrollIntoView({behavior:'smooth', block:'start'}); };
+    box.appendChild(go);
+  }
 }
 
 /* ---- the queue ---- */

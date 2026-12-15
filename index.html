@@ -2553,8 +2553,6 @@ $('#req-form').addEventListener('submit', async (e)=>{
   const scProc = $('#sc-procedure').value.trim();
   if(saveCard && !$('#f-surgeon').value.trim()){ msg.textContent='Enter the surgeon to save a preference card.'; msg.className='status-msg err'; return; }
   if(saveCard && !scProc){ msg.textContent='Enter the procedure for the preference card.'; msg.className='status-msg err'; $('#sc-procedure').focus(); return; }
-  // Count this person's requests before saving, for the 69th-request pop-up.
-  const priorRequests = new Set(allDocs.filter(r=>r.requestedById===me.uid).map(r=>r.caseId || caseKey(r))).size;
   const isSst = $('#f-sst').value === 'Yes';
   const base = {
     caseId: 'c_'+Date.now()+'_'+Math.random().toString(36).slice(2,7),
@@ -2585,7 +2583,7 @@ $('#req-form').addEventListener('submit', async (e)=>{
     lastSubmit = {ids, text: `${trays.length} tray${trays.length===1?'':'s'} for ${who} on ${fmtDate(base.dateNeeded)}.`};
     $('#sent-text').innerHTML = `<b>Request sent.</b> ${escapeHtml(lastSubmit.text + cardNote)}`;
     $('#sent-banner').hidden = false; $('#sent-undo').hidden = false;
-    if(priorRequests + 1 === 69) celebrate();
+    celebrate();
     mineTab = base.dateNeeded < todayIso() ? 'past' : 'upcoming';
     document.querySelectorAll('#mine-tabs button').forEach(b=>b.classList.toggle('active', b.dataset.m===mineTab));
     $('#mine-search').value = '';
@@ -4946,7 +4944,7 @@ wireMenu('#app-title-btn', '#app-dd');
 wireMenu('#gear-btn', '#gear-dd');
 
 
-/* Brief pop-up on someone's 69th request. Tap to close early. */
+/* Brief pop-up after every new request (agencies with a pop-up image only). Tap to close early. */
 function celebrate(){
   const d = document.createElement('div'); d.className='celebrate'; d.setAttribute('role','status'); d.setAttribute('aria-label','Request sent. Nice!');
   const pic = TT.popupImage(); if(!pic) return;

@@ -1991,10 +1991,7 @@ $('#req-form').addEventListener('submit', async e=>{
     const pdf = formMode==='add' ? {...(formCase.pdfName ? {pdfName:formCase.pdfName, pdfByName:formCase.pdfByName||''} : {}), ...(formCase.link ? {link:formCase.link, linkByName:formCase.linkByName||''} : {})} : {};
     rows.forEach((r,i)=>b.set(adb.collection('bioRequests').doc(), {...caseData, ...lineData(r), ...pdf, caseId, status:'requested',
       person: formMode==='add' ? (formCase.person||me.name) : me.name, requestedById: formMode==='add' ? (formCase.requestedById||me.uid) : me.uid, createdAt: now+i, ...(formMode==='add' ? {addedByName:me.name} : {})}));
-    // Show the pop-up right away; on weak hospital signal the save can take a while to confirm.
-    const saving = b.commit();
-    celebrate();
-    await saving;
+    await b.commit();
     const n = rows.reduce((k,r)=>k+r.qty,0);
     msg.textContent = formMode==='add' ? `Added ${n} graft${n===1?'':'s'} to ${formCase.account}.` : `Requested ${n} graft${n===1?'':'s'} for ${fmtDate(caseData.dateNeeded)}.`; msg.className='status-msg ok';
     openCases.add(caseId);
@@ -2296,16 +2293,6 @@ function wireMenu(btnSel, ddSel){
 }
 wireMenu('#app-title-btn', '#app-dd');
 wireMenu('#gear-btn', '#gear-dd');
-/* Brief pop-up after every new biologic request (agencies with a pop-up image only). Tap to close early. */
-function celebrate(){
-  const d = document.createElement('div'); d.className='celebrate'; d.setAttribute('role','status'); d.setAttribute('aria-label','Request sent. Nice!');
-  const pic = TT.popupImage(); if(!pic) return;
-  d.innerHTML = '<img alt="">'; d.querySelector('img').src = pic;
-  document.body.appendChild(d);
-  requestAnimationFrame(()=>requestAnimationFrame(()=>d.classList.add('show')));
-  const close = ()=>{ d.classList.remove('show'); setTimeout(()=>d.remove(), 250); };
-  d.addEventListener('click', close); setTimeout(close, 2200);
-}
 if(window.firebase) boot(); else $('#loading-msg').textContent = 'Could not load. Check your connection and reload.';
 </script>
 <script>
